@@ -43,6 +43,7 @@ func main(){
 	cmds.Register("login",handlers.HandlerLogin)
 	cmds.Register("register",handlers.HandlerRegister)
 	cmds.Register("reset",handlers.HandlerReset)
+	cmds.Register("users",handlers.HandlerUsers)
 		
 	//taking arguments from the command line
 	args:=os.Args

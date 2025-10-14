@@ -78,3 +78,19 @@ func HandlerRegister(s *appstate.State,cmd commands.Command) error{
 
 }
 
+//func to get all users
+func HandlerUsers(s *appstate.State, cmd commands.Command) error{
+	users,err:=s.Db.GetUsers(context.Background())
+	if err!=nil{
+		return fmt.Errorf("get users error: %w", err)
+	}
+	for _,user:=range users{
+		if user==s.Cfg.CurrentUserName{
+			fmt.Printf("* %s (current)\n",user)
+		}else{
+			fmt.Printf("* %s\n",user)
+		}
+	}
+	return nil
+}
+
