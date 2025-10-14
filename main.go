@@ -1,13 +1,16 @@
 package main
 
 import(
+	_ "github.com/lib/pq"
 	"github.com/BhavyaV29/Gator/internal/config"
 	"github.com/BhavyaV29/Gator/handlers"
 	"github.com/BhavyaV29/Gator/pkg/commands"
 	"github.com/BhavyaV29/Gator/appstate"
+	"github.com/BhavyaV29/Gator/internal/database"
 	"fmt"
 	"log"
 	"os"
+	"database/sql"
 
 )
 
@@ -20,16 +23,26 @@ func main(){
 	if err!=nil{
 		log.Fatal(err)
 	}
-
+	//load db
+	dbURL:=cfg.DBURL
+	db,err:=sql.Open("postgres",dbURL)
+	if err!=nil{{
+		log.Fatal(err)
+	}}
+	//create *database.Queries
+	dbQueries:=database.New(db)
 	//instance of State struct
 	state:=&appstate.State{
 		Cfg:&cfg,
+		Db: dbQueries,
 	}
 	//initialise Commands struct
 	cmds:=commands.Commands{}
 
 	//Register function for login
 	cmds.Register("login",handlers.HandlerLogin)
+	cmds.Register("register",handlers.HandlerRegister)
+	cmds.Register("reset",handlers.HandlerReset)
 		
 	//taking arguments from the command line
 	args:=os.Args
