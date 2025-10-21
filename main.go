@@ -45,6 +45,8 @@ func main(){
 	cmds.Register("reset",handlers.HandlerReset)
 	cmds.Register("users",handlers.HandlerUsers)
 	cmds.Register("agg",handlers.HandlerAgg)
+	cmds.Register("addfeed",handlers.HandlerAddFeed)
+	cmds.Register("feeds",handlers.HandlerFeeds)
 		
 	//taking arguments from the command line
 	args:=os.Args
