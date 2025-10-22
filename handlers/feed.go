@@ -8,6 +8,7 @@ import(
 	"github.com/BhavyaV29/Gator/pkg/commands"
 	"github.com/BhavyaV29/Gator/appstate"
 	"github.com/BhavyaV29/Gator/internal/database"
+	"strconv"
 	
 	
 	
@@ -16,6 +17,7 @@ import(
 //func to add feed
 
 func HandlerAddFeed(s *appstate.State, cmd commands.Command, user database.User) error{
+	
 	if len(cmd.Args)!=2{
 		return fmt.Errorf("2 arguments required")
 	}
@@ -123,6 +125,36 @@ func HandlerUnfollow(s *appstate.State, cmd commands.Command, user database.User
 	}
 	if numAffected==0{
 		fmt.Printf("nothing to unfollow")
+	}
+	return nil
+}
+
+//handler to browse posts of a user
+func HandlerBrowse(s *appstate.State,cmd commands.Command, user database.User) error{
+	var err error
+	numPosts:=2
+	if len(cmd.Args)==0 || len(cmd.Args)==1{
+		if len(cmd.Args)==1{
+			numPosts,err=strconv.Atoi(cmd.Args[0])
+			if err!=nil{
+				return fmt.Errorf("invalid limit: %w",err)
+			}
+		}
+	}else{
+		return fmt.Errorf("[optional] one integer argument only: num posts to browse")
+	}
+
+	
+	postsParams:=database.GetPostsUserParams{
+		UserID: uuid.NullUUID{UUID:user.ID,Valid:true},
+		Limit: int32(numPosts),
+	}
+	posts,err:=s.Db.GetPostsUser(context.Background(),postsParams)
+	if err!=nil{
+		return fmt.Errorf("get posts of user: %v",err)
+	}
+	for _,post:=range posts{
+		fmt.Printf("Title: %s\n URL: %s\n Description: %s\n PublishedAt: %v\n\n\n ",post.Title,post.Url,post.Description,post.PublishedAt)
 	}
 	return nil
 }

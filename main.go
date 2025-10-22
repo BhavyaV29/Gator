@@ -75,6 +75,7 @@ func main(){
 	cmds.Register("follow",middlewareLoggedIn(handlers.HandlerFollowFeed))
 	cmds.Register("following",middlewareLoggedIn(handlers.HandlerFollowing))
 	cmds.Register("unfollow",middlewareLoggedIn(handlers.HandlerUnfollow))
+	cmds.Register("browse",middlewareLoggedIn(handlers.HandlerBrowse))
 	//taking arguments from the command line
 	args:=os.Args
 	if len(args)<2{
