@@ -11,10 +11,35 @@ import(
 	"log"
 	"os"
 	"database/sql"
+	"errors"
+	"context"
 
 )
 
 
+func middlewareLoggedIn(handler func(s *appstate.State, cmd commands.Command, user database.User) error) func(*appstate.State,commands.Command)error{
+	return func(s *appstate.State,cmd commands.Command) error{
+		if s.Cfg.CurrentUserName==""{
+			return fmt.Errorf("current username not set")
+		}
+		userDB,err:=s.Db.GetUserByName(context.Background(),s.Cfg.CurrentUserName)
+		if err!=nil{
+			if errors.Is(err,sql.ErrNoRows){
+				return fmt.Errorf("current username not set")
+			}
+			return fmt.Errorf("error getting current user: %w",err)
+		}
+		user:=database.User{
+			ID:userDB.ID,
+			CreatedAt:userDB.CreatedAt,
+			UpdatedAt:userDB.UpdatedAt,
+			Name: s.Cfg.CurrentUserName,
+		}
+		
+		return handler(s,cmd,user)
+
+	}	
+}
 
 func main(){
 	
@@ -45,10 +70,11 @@ func main(){
 	cmds.Register("reset",handlers.HandlerReset)
 	cmds.Register("users",handlers.HandlerUsers)
 	cmds.Register("agg",handlers.HandlerAgg)
-	cmds.Register("addfeed",handlers.HandlerAddFeed)
+	cmds.Register("addfeed",middlewareLoggedIn(handlers.HandlerAddFeed))
 	cmds.Register("feeds",handlers.HandlerFeeds)
-	cmds.Register("follow",handlers.HandlerFollowFeed)
-	cmds.Register("following",handlers.HandlerFollowing)
+	cmds.Register("follow",middlewareLoggedIn(handlers.HandlerFollowFeed))
+	cmds.Register("following",middlewareLoggedIn(handlers.HandlerFollowing))
+	cmds.Register("unfollow",middlewareLoggedIn(handlers.HandlerUnfollow))
 	//taking arguments from the command line
 	args:=os.Args
 	if len(args)<2{

@@ -8,27 +8,16 @@ import(
 	"github.com/BhavyaV29/Gator/pkg/commands"
 	"github.com/BhavyaV29/Gator/appstate"
 	"github.com/BhavyaV29/Gator/internal/database"
-	"errors"
-	"database/sql"
+	
 	
 	
 )
 
 //func to add feed
 
-func HandlerAddFeed(s *appstate.State, cmd commands.Command) error{
+func HandlerAddFeed(s *appstate.State, cmd commands.Command, user database.User) error{
 	if len(cmd.Args)!=2{
 		return fmt.Errorf("2 arguments required")
-	}
-	if s.Cfg.CurrentUserName==""{
-		return fmt.Errorf("current user not set")
-	}
-	user,err:=s.Db.GetUserByName(context.Background(),s.Cfg.CurrentUserName)
-	if err!=nil{
-		if errors.Is(err,sql.ErrNoRows){
-			return fmt.Errorf("current user not set")
-		}
-		return fmt.Errorf("error getting current user:%w",err)
 	}
 
 	feedParams:=database.CreateFeedParams{
@@ -73,20 +62,11 @@ func HandlerFeeds(s *appstate.State, cmd commands.Command) error{
 }
 
 //func to follow feed by current user
-func HandlerFollowFeed(s *appstate.State, cmd commands.Command) error{
+func HandlerFollowFeed(s *appstate.State, cmd commands.Command,user database.User) error{
 	if len(cmd.Args)!=1{
 		return fmt.Errorf("one url argument required")
 	}
-	if s.Cfg.CurrentUserName==""{
-		return fmt.Errorf("current user not set")
-	}
-	user,err:=s.Db.GetUserByName(context.Background(),s.Cfg.CurrentUserName)
-	if err!=nil{
-		if errors.Is(err,sql.ErrNoRows){
-			return fmt.Errorf("current user not set")
-		}
-		return fmt.Errorf("error getting current user:%w",err)
-	}
+	
 	feed,err:=s.Db.GetFeedByURL(context.Background(),cmd.Args[0])
 	if err!=nil{
 		return fmt.Errorf("error getting feed by URL: %w",err)
@@ -108,26 +88,41 @@ func HandlerFollowFeed(s *appstate.State, cmd commands.Command) error{
 }
 
 //func to print feed names of current user
-func HandlerFollowing(s *appstate.State,cmd commands.Command) error{
+func HandlerFollowing(s *appstate.State,cmd commands.Command,user database.User) error{
 	if len(cmd.Args) !=0{
 		return fmt.Errorf("no arguments required")
 	}
-	if s.Cfg.CurrentUserName==""{
-		return fmt.Errorf("current user not set")
-	}
-	user,err:=s.Db.GetUserByName(context.Background(),s.Cfg.CurrentUserName)
-	if err!=nil{
-		if errors.Is(err,sql.ErrNoRows){
-			return fmt.Errorf("current user not set")
-		}
-		return fmt.Errorf("error getting user id: %w",err)
-	}
+	
 	feedFollows,err:=s.Db.GetFeedFollowsForUser(context.Background(),uuid.NullUUID{UUID:user.ID,Valid:true})
 	if err!=nil{
 		return fmt.Errorf("error getting followed feeds: %w",err)
 	}
 	for _,feed := range feedFollows{
 		fmt.Printf("%s\n",feed.FeedName)
+	}
+	return nil
+}
+
+//handler to unfollow feed by current user
+func HandlerUnfollow(s *appstate.State, cmd commands.Command, user database.User) error{
+	if len(cmd.Args)!=1{
+		return fmt.Errorf("only one url argument required")
+	}
+	feed,err:=s.Db.GetFeedByURL(context.Background(),cmd.Args[0])
+	if err!=nil{
+		return fmt.Errorf("error getting feed by url: %w",err)
+	}
+	deleteFeedParams:=database.DeleteFeedFollowParams{
+		UserID: uuid.NullUUID{UUID:user.ID,Valid:true},
+		FeedID: uuid.NullUUID{UUID:feed.ID,Valid:true},
+	}
+
+	numAffected,err:=s.Db.DeleteFeedFollow(context.Background(),deleteFeedParams)
+	if err!=nil{
+		return fmt.Errorf("error deleting feed follow: %w",err)
+	}
+	if numAffected==0{
+		fmt.Printf("nothing to unfollow")
 	}
 	return nil
 }
