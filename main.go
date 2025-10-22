@@ -47,7 +47,8 @@ func main(){
 	cmds.Register("agg",handlers.HandlerAgg)
 	cmds.Register("addfeed",handlers.HandlerAddFeed)
 	cmds.Register("feeds",handlers.HandlerFeeds)
-		
+	cmds.Register("follow",handlers.HandlerFollowFeed)
+	cmds.Register("following",handlers.HandlerFollowing)
 	//taking arguments from the command line
 	args:=os.Args
 	if len(args)<2{
